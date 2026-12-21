@@ -118,4 +118,38 @@ describe('OctoFit API contract', () => {
     expect(unknownResponse.status).toBeGreaterThanOrEqual(400);
     expect(unknownResponse.status).toBeLessThan(500);
   });
+  it('explains whether the recent activity or goal matched the suggested workout', async () => {
+    const { user, team } = await createUserAndTeam('Mona', 'mona@example.com', 'Mona');
+    await Activity.create({ user: user._id, team: team._id, type: 'run', minutes: 30, points: 30, occurredAt: new Date() });
+    await Workout.create([
+      { title: 'Running', focus: 'run', minutes: 30, difficulty: 'moderate' },
+      { title: 'Intervals', focus: 'endurance', minutes: 30, difficulty: 'moderate' },
+    ]);
+
+    const activityMatch = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(activityMatch.body.suggestions[0]).toMatchObject({ focus: 'run', reason: expect.stringMatching(/run/i) });
+    expect(activityMatch.body.suggestions[0].reason).not.toMatch(/endurance/i);
+
+    await Workout.deleteOne({ focus: 'run' });
+    const goalMatch = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(goalMatch.body.suggestions[0]).toMatchObject({ focus: 'endurance', reason: expect.stringMatching(/endurance/i) });
+    expect(goalMatch.body.suggestions[0].reason).not.toMatch(/run|activity/i);
+
+    await Activity.deleteMany({ user: user._id });
+    const goalOnly = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(goalOnly.body.suggestions[0]).toMatchObject({ focus: 'endurance', reason: expect.stringMatching(/endurance/i) });
+  });
+  it('returns no suggestions when neither activity nor goal matches a workout', async () => {
+    const { user, team } = await createUserAndTeam('Mona', 'mona@example.com', 'Mona');
+    await Activity.create({ user: user._id, team: team._id, type: 'run', minutes: 30, points: 30, occurredAt: new Date() });
+    await Workout.create({ title: 'Strength Circuit', focus: 'strength', minutes: 30, difficulty: 'moderate' });
+
+    const response = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(response.status).toBe(200);
+    expect(response.body.suggestions).toEqual([]);
+
+    await Activity.deleteMany({ user: user._id });
+    const withoutActivity = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(withoutActivity.body.suggestions).toEqual([]);
+  });
 });

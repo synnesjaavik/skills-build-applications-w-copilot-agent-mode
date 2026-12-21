@@ -34,7 +34,7 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 - Activity tracking approach: Validate both IDs with Mongoose `ObjectId.isValid`, verify that matching users and teams exist, and reject invalid or missing references with 4xx responses. On create, compute `points` from submitted `minutes`, default `occurredAt` to the current time, and persist the submitted user, team, type, and minutes.
 - Team management approach: Require `name` and `mascot`, default `members` to an empty array, validate or attach submitted member IDs, and expose teams through stable list/create API responses.
 - Leaderboard approach: Aggregate `Activity.points` by team, sort descending, include teams only when they have a valid team reference and activity points, and add a 1-based rank while returning `teamName`, `totalPoints`, and `rank`.
-- Workout suggestions approach: Find the user by the decoded email. Prefer a recent activity focus, then the user's fitness goal, and otherwise return a representative workout. Return a 404-style 4xx for unknown users and include a reason tied to the selected activity or goal.
+- Workout suggestions approach: Find the user by the decoded email. Prefer a recent activity focus, then the user's fitness goal, and otherwise return no suggestions. Return a 404-style 4xx for unknown users and include a reason tied to the matched activity or goal.
 
 ## Test plan
 

@@ -152,21 +152,16 @@ export async function suggestWorkouts(_userEmail: string) {
     .sort({ occurredAt: -1 })
     .lean();
 
-  const preferredFocus = recentActivity?.type || user.fitnessGoal;
-  let workout = await Workout.findOne({ focus: preferredFocus }).lean();
-
-  if (!workout) {
-    workout = await Workout.findOne({ focus: user.fitnessGoal }).lean();
-  }
-  if (!workout) {
-    workout = await Workout.findOne().lean();
-  }
+  const activityWorkout = recentActivity
+    ? await Workout.findOne({ focus: recentActivity.type }).lean()
+    : null;
+  const workout = activityWorkout || await Workout.findOne({ focus: user.fitnessGoal }).lean();
   if (!workout) {
     return [];
   }
 
-  const reason = recentActivity
-    ? `Recommended for your recent ${recentActivity.type} activity and ${user.fitnessGoal} goal`
+  const reason = activityWorkout && recentActivity
+    ? `Recommended for your recent ${recentActivity.type} activity`
     : `Recommended to support your ${user.fitnessGoal} fitness goal`;
 
   return [{ ...workout, reason }];
