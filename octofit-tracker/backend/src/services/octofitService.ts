@@ -93,9 +93,12 @@ export async function createTeam(_input: unknown) {
     }
     const existingMembers = await User.find({
       _id: { $in: memberIds },
-    }).select('_id');
+    }).select('_id team');
     if (existingMembers.length !== memberIds.length) {
       throw Object.assign(new Error('One or more team members were not found'), { status: 404 });
+    }
+    if (existingMembers.some((member) => member.team != null)) {
+      throw Object.assign(new Error('One or more team members are already assigned to a team'), { status: 409 });
     }
   }
 

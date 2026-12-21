@@ -63,6 +63,21 @@ describe('OctoFit API contract', () => {
     expect(listed.body.teams[0]).toMatchObject({ name: 'Octocats', mascot: 'Mona' });
     expect(listed.body.teams[0].members.map((id: string) => id.toString())).toContain(member._id.toString());
   });
+  it('rejects assigned members without changing either team or user', async () => {
+    const { user, team } = await createUserAndTeam('Mona', 'mona@example.com', 'Mona');
+    const unassigned = await User.create({ name: 'Hubot', email: 'hubot@example.com', fitnessGoal: 'strength' });
+    const response = await request(app).post('/api/teams').send({
+      name: 'New team',
+      mascot: 'Hubot',
+      members: [unassigned._id.toString(), user._id.toString()],
+    });
+
+    expect(response.status).toBe(409);
+    expect(await Team.countDocuments()).toBe(1);
+    expect((await Team.findById(team._id))?.members.map((id) => id.toString())).toEqual([user._id.toString()]);
+    expect((await User.findById(user._id))?.team?.toString()).toBe(team._id.toString());
+    expect((await User.findById(unassigned._id))?.team).toBeUndefined();
+  });
   it('orders leaderboard entries by total points', async () => {
     const mona = await createUserAndTeam('Mona', 'mona@example.com', 'Mona', 'Octocats');
     const hubot = await createUserAndTeam('Hubot', 'hubot@example.com', 'Hubot', 'Robocats');
