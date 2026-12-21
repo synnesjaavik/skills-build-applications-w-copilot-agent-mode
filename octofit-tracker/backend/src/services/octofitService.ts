@@ -87,6 +87,10 @@ export async function createTeam(_input: unknown) {
   }
 
   if (memberIds.length > 0) {
+    const normalizedMemberIds = new Set(memberIds.map((id: string) => id.toLowerCase()));
+    if (normalizedMemberIds.size !== memberIds.length) {
+      throw Object.assign(new Error('Team members must not contain duplicate user IDs'), { status: 400 });
+    }
     const existingMembers = await User.find({
       _id: { $in: memberIds },
     }).select('_id');
