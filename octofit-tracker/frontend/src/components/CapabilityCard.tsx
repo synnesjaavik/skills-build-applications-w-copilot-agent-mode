@@ -24,9 +24,11 @@ export function CapabilityCard({
       <div className="card-body">
         <h2 className="h4">{title}</h2>
         <p>{description}</p>
-        {loading && <p role="status">Loading {title.toLowerCase()}...</p>}
+        <div role="status">
+          {loading && <p>Loading {title.toLowerCase()}...</p>}
+          {!loading && !error && empty && <p>{emptyText}</p>}
+        </div>
         {error && <p role="alert">Unable to load {title.toLowerCase()}: {error}</p>}
-        {!loading && !error && empty && <p>{emptyText}</p>}
         {!loading && !error && !empty && children}
       </div>
     </section>
